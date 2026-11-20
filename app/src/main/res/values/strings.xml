@@ -39,4 +39,25 @@
     <string name="btn_place_order">Place order</string>
     <string name="title_orders">My orders</string>
     <string name="empty_orders">You have no orders yet.</string>
+
+    <!-- Seller -->
+    <string name="seller_title">Seller dashboard</string>
+    <string name="stat_products">Products</string>
+    <string name="stat_pending_orders">Pending</string>
+    <string name="stat_revenue">Revenue</string>
+    <string name="btn_add_product">Add product</string>
+    <string name="btn_customer_orders">Orders</string>
+    <string name="empty_seller_products">You have not listed any products yet. Tap Add product to start selling.</string>
+    <string name="title_add_product">Add product</string>
+    <string name="title_edit_product">Edit product</string>
+    <string name="hint_product_name">Product name</string>
+    <string name="hint_product_description">Description</string>
+    <string name="hint_product_price">Price (CAD)</string>
+    <string name="btn_save_product">Save</string>
+    <string name="btn_delete_product">Delete product</string>
+    <string name="title_customer_orders">Customer orders</string>
+    <string name="empty_seller_orders">No customer orders yet.</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_ship">Mark shipped</string>
+    <string name="action_cancel">Cancel order</string>
 </resources>
