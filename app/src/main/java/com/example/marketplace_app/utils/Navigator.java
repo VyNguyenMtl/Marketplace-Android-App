@@ -27,6 +27,16 @@ public class Navigator {
         openAsNewStart(from, LoginActivity.class);
     }
 
+    // Switches to the buyer dashboard (any account can shop)
+    public static void goToBuyerDashboard(Activity from) {
+        openAsNewStart(from, BuyerDashboardActivity.class);
+    }
+
+    // Switches to the seller dashboard (callers check User.canSell() first)
+    public static void goToSellerDashboard(Activity from) {
+        openAsNewStart(from, SellerDashboardActivity.class);
+    }
+
     // 3rd: Helper method to launch target activity as a fresh task and finish previous activity
     private static void openAsNewStart(Activity from, Class<?> target) {
         Intent intent = new Intent(from, target);

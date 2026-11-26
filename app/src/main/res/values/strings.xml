@@ -7,7 +7,7 @@
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Log in to continue</string>
     <string name="signup_title">Create account</string>
-    <string name="signup_subtitle">Join as a buyer or a seller</string>
+    <string name="signup_subtitle">Everyone can shop. Sellers can list products too.</string>
     <string name="hint_name">Full name</string>
     <string name="hint_email">Email</string>
     <string name="hint_password">Password</string>
@@ -19,13 +19,18 @@
     <string name="link_to_login">Already have an account? Log in</string>
     <string name="label_role">I want to</string>
     <string name="role_buyer">Buy products</string>
-    <string name="role_seller">Sell products</string>
+    <string name="role_seller">Buy and sell products</string>
 
     <!-- Buyer -->
     <string name="buyer_title">Marketplace</string>
     <string name="btn_logout">Log out</string>
     <string name="btn_cart">Cart</string>
     <string name="btn_my_orders">My orders</string>
+    <string name="btn_start_selling">Start selling</string>
+    <string name="btn_seller_dashboard">Sell</string>
+    <string name="msg_start_selling">You will be able to list products and manage customer orders. You can still shop as before, and switch between the two at any time.</string>
+    <string name="badge_own_listing">Your listing</string>
+    <string name="msg_own_listing">This is your listing, so you cannot buy it. Edit it from the seller dashboard.</string>
     <string name="search_hint">Search products</string>
     <string name="empty_products">No products yet. Check back soon!</string>
     <string name="title_product_detail">Product details</string>
@@ -46,6 +51,7 @@
     <string name="stat_pending_orders">Pending</string>
     <string name="stat_revenue">Revenue</string>
     <string name="btn_add_product">Add product</string>
+    <string name="btn_shop">Shop</string>
     <string name="btn_customer_orders">Orders</string>
     <string name="empty_seller_products">You have not listed any products yet. Tap Add product to start selling.</string>
     <string name="title_add_product">Add product</string>

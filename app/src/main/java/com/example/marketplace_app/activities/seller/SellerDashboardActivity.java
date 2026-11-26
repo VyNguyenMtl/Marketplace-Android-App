@@ -24,6 +24,7 @@ import com.example.marketplace_app.models.Order;
 import com.example.marketplace_app.models.Product;
 import com.example.marketplace_app.models.User;
 import com.example.marketplace_app.utils.Navigator;
+import com.example.marketplace_app.utils.RoleGuard;
 import com.example.marketplace_app.utils.WindowUtils;
 import com.google.firebase.database.ValueEventListener;
 
@@ -62,6 +63,9 @@ public class SellerDashboardActivity extends AppCompatActivity {
             return;
         }
 
+        // Step A2: Only accounts that started selling may stay on this screen
+        RoleGuard.requireSeller(this);
+
         // Step B: Fetch user name from Firebase Realtime Database and display "Hello, [Name]"
         TextView greetingText = findViewById(R.id.greetingText);
         new UserRepository().getUser(uid, new DataCallback<User>() {
@@ -97,6 +101,7 @@ public class SellerDashboardActivity extends AppCompatActivity {
                 startActivity(new Intent(this, ProductEditorActivity.class)));
         findViewById(R.id.ordersButton).setOnClickListener(v ->
                 startActivity(new Intent(this, SellerOrdersActivity.class)));
+        findViewById(R.id.shopButton).setOnClickListener(v -> Navigator.goToBuyerDashboard(this));
         findViewById(R.id.logoutButton).setOnClickListener(v -> {
             firebase.logout();
             getSharedPreferences("AppPrefs", MODE_PRIVATE).edit().clear().apply();

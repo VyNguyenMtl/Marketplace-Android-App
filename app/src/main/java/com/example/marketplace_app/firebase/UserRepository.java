@@ -15,6 +15,13 @@ public class UserRepository {
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
+    /** Writes only Users/{uid}/role, e.g. when a buyer starts selling. */
+    public void updateRole(String uid, String role, DataCallback<Void> callback) {
+        firebase.usersRef().child(uid).child("role").setValue(role)
+                .addOnSuccessListener(unused -> callback.onSuccess(null))
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
     /** Read Users/{uid} once. The user is null if the record does not exist. */
     public void getUser(String uid, DataCallback<User> callback) {
         firebase.usersRef().child(uid).get()

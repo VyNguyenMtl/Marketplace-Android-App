@@ -13,6 +13,7 @@ import com.example.marketplace_app.firebase.DataCallback;
 import com.example.marketplace_app.firebase.FirebaseManager;
 import com.example.marketplace_app.firebase.ProductRepository;
 import com.example.marketplace_app.models.Product;
+import com.example.marketplace_app.utils.RoleGuard;
 import com.example.marketplace_app.utils.ValidationUtils;
 import com.example.marketplace_app.utils.WindowUtils;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -54,6 +55,8 @@ public class ProductEditorActivity extends AppCompatActivity {
             finish();
             return;
         }
+
+        RoleGuard.requireSeller(this);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
