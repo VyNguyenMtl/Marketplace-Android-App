@@ -19,6 +19,10 @@ import com.example.marketplace_app.models.User;
 import com.example.marketplace_app.utils.Navigator;
 import com.example.marketplace_app.utils.ValidationUtils;
 
+/**
+ * SignupActivity:
+ * Handles user account registration (Name, Email, Password, and Role selection).
+ */
 public class SignupActivity extends AppCompatActivity {
 
     private EditText nameInput, emailInput, passwordInput, confirmInput;
@@ -29,6 +33,7 @@ public class SignupActivity extends AppCompatActivity {
     private final FirebaseManager firebase = FirebaseManager.getInstance();
     private final UserRepository userRepository = new UserRepository();
 
+    // 1st: Execution starts here - Binds layout views and click listeners
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -47,10 +52,12 @@ public class SignupActivity extends AppCompatActivity {
         loginLink.setOnClickListener(v -> Navigator.goToLogin(SignupActivity.this));
     }
 
+    // 2nd: Helper method to extract trimmed string from an EditText
     private String textOf(EditText input) {
         return input.getText() == null ? "" : input.getText().toString();
     }
 
+    // 3rd: Validates form inputs and creates user in Firebase Authentication
     private void attemptSignup() {
         String name = textOf(nameInput).trim();
         String email = textOf(emailInput).trim();
@@ -80,7 +87,7 @@ public class SignupActivity extends AppCompatActivity {
             return;
         }
 
-        // Create Account in Firebase Authentication
+        // Step A: Create account in Firebase Authentication
         setLoading(true);
         firebase.getAuth().createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
@@ -95,11 +102,12 @@ public class SignupActivity extends AppCompatActivity {
                 });
     }
 
+    // 4th: Saves the User profile object (Name, Email, Role) to Firebase Realtime Database at /Users/{uid}
     private void saveProfile(User user) {
         userRepository.saveUser(user, new DataCallback<Void>() {
             @Override
             public void onSuccess(Void data) {
-                // Logout after creation so LoginActivity won't auto-redirect to Dashboard
+                // Logout after account creation so user logs in manually on Login screen
                 firebase.logout();
                 Toast.makeText(SignupActivity.this, "Account created! Please log in.", Toast.LENGTH_SHORT).show();
                 Navigator.goToLogin(SignupActivity.this);
@@ -113,6 +121,7 @@ public class SignupActivity extends AppCompatActivity {
         });
     }
 
+    // 5th: Toggles progress bar visibility and enables/disables signup button
     private void setLoading(boolean loading) {
         progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
         signupButton.setEnabled(!loading);

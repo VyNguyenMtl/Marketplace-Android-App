@@ -19,6 +19,10 @@ import com.example.marketplace_app.models.User;
 import com.example.marketplace_app.utils.Navigator;
 import com.example.marketplace_app.utils.ValidationUtils;
 
+/**
+ * LoginActivity:
+ * Handles user sign-in with Email & Password, password reset, and auto-login routing.
+ */
 public class LoginActivity extends AppCompatActivity {
 
     private EditText emailInput;
@@ -29,6 +33,7 @@ public class LoginActivity extends AppCompatActivity {
     private final FirebaseManager firebase = FirebaseManager.getInstance();
     private final UserRepository userRepository = new UserRepository();
 
+    // 1st: Execution starts here - Binds layout views and click listeners
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -41,16 +46,18 @@ public class LoginActivity extends AppCompatActivity {
         TextView signupLink = findViewById(R.id.signupLink);
         TextView forgotPasswordLink = findViewById(R.id.forgotPasswordLink);
 
+        // Wire button and text link click listeners
         loginButton.setOnClickListener(v -> attemptLogin());
         forgotPasswordLink.setOnClickListener(v -> resetPassword());
         signupLink.setOnClickListener(v ->
                 startActivity(new Intent(this, SignupActivity.class)));
     }
 
+    // 2nd: Auto-login check when screen becomes visible
     @Override
     protected void onStart() {
         super.onStart();
-        // Remember user: If user is already logged in, automatically go to their dashboard
+        // If a user is already signed in, automatically load their role and route to dashboard
         String currentUid = firebase.getCurrentUid();
         if (currentUid != null) {
             setLoading(true);
@@ -58,6 +65,7 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
 
+    // 3rd: Validates input fields and authenticates email + password with Firebase Auth
     private void attemptLogin() {
         String email = emailInput.getText() == null ? "" : emailInput.getText().toString().trim();
         String password = passwordInput.getText() == null ? "" : passwordInput.getText().toString();
@@ -76,7 +84,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Authenticate with Firebase
+        // Authenticate with Firebase Authentication
         setLoading(true);
         firebase.getAuth().signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(result -> {
@@ -90,6 +98,7 @@ public class LoginActivity extends AppCompatActivity {
                 });
     }
 
+    // 4th: Sends a password reset email using Firebase Authentication
     private void resetPassword() {
         String email = emailInput.getText() == null ? "" : emailInput.getText().toString().trim();
         if (!ValidationUtils.isValidEmail(email)) {
@@ -110,6 +119,7 @@ public class LoginActivity extends AppCompatActivity {
                 });
     }
 
+    // 5th: Reads the user profile from Realtime Database to get role (BUYER or SELLER) and route to dashboard
     private void loadRoleAndContinue(String uid) {
         userRepository.getUser(uid, new DataCallback<User>() {
             @Override
@@ -131,6 +141,7 @@ public class LoginActivity extends AppCompatActivity {
         });
     }
 
+    // 6th: Toggles progress bar visibility and enables/disables login button
     private void setLoading(boolean loading) {
         progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
         loginButton.setEnabled(!loading);

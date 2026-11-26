@@ -7,12 +7,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 /**
- * With EdgeToEdge the app draws under the status bar and navigation bar.
- * This keeps the content out of those bars while letting the coloured top bar
- * extend behind the status bar (it looks nicer than a grey gap).
+ * WindowUtils:
+ * Helper class for handling Edge-To-Edge system bar insets (status bar & navigation bar padding).
  */
 public class WindowUtils {
 
+    // 1st: Applies top and bottom window insets to padding so UI elements do not overlap system bars
     public static void applyInsets(View root, View topBar) {
         final int topBarPaddingTop = topBar.getPaddingTop();
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
