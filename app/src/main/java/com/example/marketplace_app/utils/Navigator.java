@@ -9,11 +9,12 @@ import com.example.marketplace_app.activities.seller.SellerDashboardActivity;
 import com.example.marketplace_app.models.User;
 
 /**
- * Decides which screen to open. Splash, Login and Sign up all use it, so the
- * "buyer goes here, seller goes there" rule lives in exactly one place.
+ * Navigator:
+ * Helper class for screen navigation. Routes users to Buyer or Seller dashboards based on user role.
  */
 public class Navigator {
 
+    // 1st: Navigates to SellerDashboardActivity or BuyerDashboardActivity based on user role
     public static void goToDashboard(Activity from, String role) {
         Class<?> target = User.ROLE_SELLER.equals(role)
                 ? SellerDashboardActivity.class
@@ -21,11 +22,12 @@ public class Navigator {
         openAsNewStart(from, target);
     }
 
+    // 2nd: Navigates to LoginActivity
     public static void goToLogin(Activity from) {
         openAsNewStart(from, LoginActivity.class);
     }
 
-    // CLEAR_TASK removes the old screens, so "Back" does not return to Login/Splash
+    // 3rd: Helper method to launch target activity as a fresh task and finish previous activity
     private static void openAsNewStart(Activity from, Class<?> target) {
         Intent intent = new Intent(from, target);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
