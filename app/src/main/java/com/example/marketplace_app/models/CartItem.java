@@ -9,6 +9,9 @@ import com.google.firebase.database.Exclude;
  */
 public class CartItem {
 
+    // Most units of one product a buyer can hold in the cart
+    public static final int MAX_QUANTITY = 99;
+
     private String productId;
     private String productName;
     private double price;
