@@ -29,7 +29,7 @@ public class SplashActivity extends AppCompatActivity {
             @Override
             public void run() {
                 // 3rd: Create Intent to open LoginActivity and finish SplashActivity
-                Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
+                Intent intent = new Intent(SplashActivity.this, SignupActivity.class);
                 startActivity(intent);
                 finish(); // Prevents user from returning to splash screen via Back button
             }

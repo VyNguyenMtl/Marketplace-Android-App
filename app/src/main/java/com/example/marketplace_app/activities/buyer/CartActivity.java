@@ -2,6 +2,7 @@ package com.example.marketplace_app.activities.buyer;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -10,11 +11,16 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.toolbox.StringRequest;
+import com.android.volley.toolbox.Volley;
+import com.example.marketplace_app.BuildConfig;
 import com.example.marketplace_app.R;
 import com.example.marketplace_app.adapters.CartAdapter;
 import com.example.marketplace_app.api.CurrencyService;
@@ -30,14 +36,23 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.database.ValueEventListener;
 
+import com.stripe.android.PaymentConfiguration;
+import com.stripe.android.paymentsheet.PaymentSheet;
+import com.stripe.android.paymentsheet.PaymentSheetResult;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * CartActivity:
- * Displays buyer's cart items, handles quantity updates and item removals,
- * integrates live Frankfurter Currency REST API for exchange rate conversion,
- * and places atomic multi-location orders.
+ * Manages buyer cart items, quantity adjustments, Frankfurter live currency API conversion,
+ * Stripe PaymentSheet credit card checkout, and saving completed orders to Firebase.
  */
 public class CartActivity extends AppCompatActivity {
 
@@ -52,22 +67,30 @@ public class CartActivity extends AppCompatActivity {
     private final List<CartItem> cartItems = new ArrayList<>();
     private CartAdapter adapter;
 
+    // Currency Conversion State
     private String selectedCurrency = CurrencyService.BASE_CURRENCY;
     private double currentRate = 1.0;
     private boolean rateReady = true;
     private boolean placingOrder = false;
 
+    // Stripe API Credentials & Endpoint (loaded from local.properties via BuildConfig)
+    private String PublishableKey = BuildConfig.STRIPE_PUBLISHABLE_KEY;
+    private String SecretKey = BuildConfig.STRIPE_SECRET_KEY;
+    private String ClientSecretURL = "https://api.stripe.com/v1/payment_intents";
+
+    private PaymentSheet paymentSheet;
+
+    // UI View References
     private TextView emptyText, subtotalText, totalText;
     private View summaryPanel;
     private ProgressBar rateProgress;
     private Spinner currencySpinner;
     private MaterialButton placeOrderButton;
 
-    // 1st: Binds views, sets up cart list adapter and currency dropdown spinner
+    // 1st: Execution starts here when Cart screen opens. Binds UI, initializes Stripe, sets click listeners.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_cart);
         WindowUtils.applyInsets(findViewById(R.id.main), findViewById(R.id.topBar));
 
@@ -76,6 +99,10 @@ public class CartActivity extends AppCompatActivity {
             finish();
             return;
         }
+
+        // Initialize Stripe PaymentSheet
+        PaymentConfiguration.init(this, PublishableKey);
+        paymentSheet = new PaymentSheet(this, this::onPaymentResult);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
@@ -90,9 +117,21 @@ public class CartActivity extends AppCompatActivity {
 
         setupCartList();
         setupCurrencySpinner();
-        placeOrderButton.setOnClickListener(v -> placeOrder());
 
-        // Fetch buyer's name for order record
+        // Place Order button listener -> launches Stripe checkout flow
+        placeOrderButton.setOnClickListener(v -> {
+            if (cartItems.isEmpty()) {
+                Toast.makeText(CartActivity.this, "Your cart is empty", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!rateReady) {
+                Toast.makeText(CartActivity.this, "Loading currency exchange rate...", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            prepareStripeAndPay();
+        });
+
+        // Fetch buyer's name to record in order data
         userRepository.getUser(uid, new DataCallback<User>() {
             @Override
             public void onSuccess(User user) {
@@ -106,7 +145,7 @@ public class CartActivity extends AppCompatActivity {
         });
     }
 
-    // 2nd: Sets up RecyclerView adapter and quantity modification / item removal callbacks
+    // 2nd: Sets up RecyclerView adapter and item quantity change / deletion listeners
     private void setupCartList() {
         adapter = new CartAdapter(new CartAdapter.CartListener() {
             @Override
@@ -124,7 +163,7 @@ public class CartActivity extends AppCompatActivity {
         recycler.setAdapter(adapter);
     }
 
-    // 3rd: Sets up currency Spinner dropdown (CAD, USD, EUR, GBP, JPY)
+    // 3rd: Sets up dropdown Spinner for currency selection (CAD, USD, EUR, GBP, JPY)
     private void setupCurrencySpinner() {
         ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, CurrencyService.SUPPORTED_CURRENCIES);
@@ -142,7 +181,7 @@ public class CartActivity extends AppCompatActivity {
         });
     }
 
-    // 4th: Calls live Frankfurter REST API via CurrencyService to fetch exchange rate
+    // 4th: Calls Frankfurter Currency API in background to get exchange rate for selected currency
     private void loadRate(String currency) {
         rateReady = false;
         rateProgress.setVisibility(View.VISIBLE);
@@ -172,7 +211,7 @@ public class CartActivity extends AppCompatActivity {
         });
     }
 
-    // 5th: Recalculates subtotal in CAD and converted total in selected currency
+    // 5th: Calculates cart subtotal in CAD and total in selected currency
     private void updateSummary() {
         double subtotal = 0;
         for (CartItem item : cartItems) {
@@ -190,20 +229,88 @@ public class CartActivity extends AppCompatActivity {
         placeOrderButton.setEnabled(hasItems && rateReady && !placingOrder);
     }
 
-    // 6th: Places order in Firebase Orders node and clears cart via OrderRepository
-    private void placeOrder() {
-        if (cartItems.isEmpty() || !rateReady) {
-            return;
+    // 6th: Calculates order amount and triggers Stripe checkout via Volley
+    private void prepareStripeAndPay() {
+        double subtotal = 0;
+        for (CartItem item : cartItems) {
+            subtotal += item.getSubtotal();
         }
+        double totalInSelectedCurrency = subtotal * currentRate;
+        long amountInCents = Math.max(100, Math.round(totalInSelectedCurrency * 100)); // Min 100 cents ($1.00)
+
+        String amountStr = String.valueOf(amountInCents);
+        String currencyStr = selectedCurrency.toLowerCase(Locale.ROOT);
+
         placingOrder = true;
         updateSummary();
 
+        // Make Volley request to Stripe to create a PaymentIntent
+        StringRequest request = new StringRequest(Request.Method.POST, ClientSecretURL, response -> {
+            try {
+                JSONObject object = new JSONObject(response);
+                String clientSecret = object.getString("client_secret");
+                Log.d("Stripe", "Client Secret created: " + clientSecret);
+
+                // Launch Stripe PaymentSheet popup dialog directly
+                paymentSheet.presentWithPaymentIntent(clientSecret, 
+                        new PaymentSheet.Configuration("Marketplace App"));
+            } catch (JSONException e) {
+                placingOrder = false;
+                updateSummary();
+                Toast.makeText(CartActivity.this, "Error parsing client secret: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        }, error -> {
+            placingOrder = false;
+            updateSummary();
+            String errorDetails = "";
+            if (error.networkResponse != null && error.networkResponse.data != null) {
+                errorDetails = new String(error.networkResponse.data);
+            }
+            Log.e("Stripe", "Error fetching client secret: " + error.getMessage() + " | Response: " + errorDetails);
+            Toast.makeText(CartActivity.this, "Stripe Error: " + (errorDetails.isEmpty() ? error.getMessage() : errorDetails), Toast.LENGTH_LONG).show();
+        }) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Authorization", "Bearer " + SecretKey);
+                headers.put("Stripe-Version", "2022-11-15");
+                return headers;
+            }
+
+            @Override
+            protected Map<String, String> getParams() throws AuthFailureError {
+                Map<String, String> params = new HashMap<>();
+                params.put("amount", amountStr);
+                params.put("currency", currencyStr);
+                params.put("automatic_payment_methods[enabled]", "true");
+                return params;
+            }
+        };
+
+        RequestQueue requestQueue = Volley.newRequestQueue(this);
+        requestQueue.add(request);
+    }
+
+    // 11th: Step E - Callback handling Stripe PaymentSheet result
+    private void onPaymentResult(PaymentSheetResult paymentSheetResult) {
+        if (paymentSheetResult instanceof PaymentSheetResult.Completed) {
+            Toast.makeText(this, "Payment Success!", Toast.LENGTH_SHORT).show();
+            // Save completed order in Firebase Realtime Database
+            saveOrderToFirebase();
+        } else {
+            placingOrder = false;
+            updateSummary();
+            Toast.makeText(this, "Payment Failed or Cancelled", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // 12th: Step F - Saves completed order to Firebase at /Orders/ and empties cart at /Carts/{buyerUid}
+    private void saveOrderToFirebase() {
         orderRepository.placeOrders(uid, buyerName, new ArrayList<>(cartItems),
                 selectedCurrency, currentRate, new DataCallback<Integer>() {
                     @Override
                     public void onSuccess(Integer orderCount) {
-                        Toast.makeText(CartActivity.this, "Order placed!",
-                                Toast.LENGTH_SHORT).show();
+                        Toast.makeText(CartActivity.this, "Order placed successfully!", Toast.LENGTH_SHORT).show();
                         startActivity(new Intent(CartActivity.this, OrdersActivity.class));
                         finish();
                     }
@@ -212,13 +319,12 @@ public class CartActivity extends AppCompatActivity {
                     public void onError(String message) {
                         placingOrder = false;
                         updateSummary();
-                        Toast.makeText(CartActivity.this,
-                                "Could not place order: " + message, Toast.LENGTH_LONG).show();
+                        Toast.makeText(CartActivity.this, "Could not save order: " + message, Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
-    // 7th: Starts live cart listener when screen becomes visible
+    // 13th: Starts live cart listener when screen becomes visible
     @Override
     protected void onStart() {
         super.onStart();
@@ -242,7 +348,7 @@ public class CartActivity extends AppCompatActivity {
         });
     }
 
-    // 8th: Stops cart listener when screen stops to avoid memory leaks
+    // 14th: Stops cart listener when screen stops to prevent memory leaks
     @Override
     protected void onStop() {
         super.onStop();
