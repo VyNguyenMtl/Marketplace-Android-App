@@ -32,7 +32,7 @@ public class CartRepository {
             CartItem existing = snapshot.getValue(CartItem.class);
             if (existing != null) {
                 // If item is already in cart, sum existing + new quantity
-                item.setQuantity(existing.getQuantity() + item.getQuantity());
+                item.setQuantity(Math.min(CartItem.MAX_QUANTITY, existing.getQuantity() + item.getQuantity()));
             }
             itemRef.setValue(item)
                     .addOnSuccessListener(unused -> callback.onSuccess(null))
