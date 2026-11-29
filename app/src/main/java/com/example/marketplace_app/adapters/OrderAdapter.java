@@ -1,4 +1,102 @@
 package com.example.marketplace_app.adapters;
 
-public class OrderAdapter {
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.marketplace_app.R;
+import com.example.marketplace_app.api.CurrencyService;
+import com.example.marketplace_app.models.CartItem;
+import com.example.marketplace_app.models.Order;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * OrderAdapter:
+ * Binds the buyer's order history list to the RecyclerView in OrdersActivity.
+ */
+public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.ViewHolder> {
+
+    private final List<Order> orders = new ArrayList<>();
+    private final SimpleDateFormat dateFormat =
+            new SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.getDefault());
+
+    // 1st: Updates the order list and refreshes the UI
+    public void setOrders(List<Order> newOrders) {
+        orders.clear();
+        orders.addAll(newOrders);
+        notifyDataSetChanged();
+    }
+
+    // 2nd: Inflates ONE order row card from item_order.xml
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_order, parent, false);
+        return new ViewHolder(view);
+    }
+
+    // 3rd: Binds order ID, date, status, item list, and formatted total amounts to row views
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        Order order = orders.get(position);
+
+        // Display short 6-character ID
+        String id = order.getOrderId() == null ? "" : order.getOrderId();
+        String shortId = id.length() > 6 ? id.substring(0, 6) : id;
+        holder.orderIdText.setText("Order #" + shortId.toUpperCase(Locale.ROOT));
+        holder.dateText.setText(dateFormat.format(new Date(order.getCreatedAt())));
+        holder.statusText.setText(order.getStatus());
+
+        // Format items list string (e.g. "2 x Lamp\n1 x Headphones")
+        StringBuilder lines = new StringBuilder();
+        if (order.getItems() != null) {
+            for (CartItem item : order.getItems()) {
+                if (lines.length() > 0) {
+                    lines.append("\n");
+                }
+                lines.append(item.getQuantity()).append(" x ").append(item.getProductName());
+            }
+        }
+        holder.itemsText.setText(lines.toString());
+
+        // Format total in CAD plus payment currency
+        String total = "Total: " + CurrencyService.format(order.getTotalAmount(),
+                CurrencyService.BASE_CURRENCY);
+        if (order.getCurrency() != null
+                && !CurrencyService.BASE_CURRENCY.equals(order.getCurrency())) {
+            total += "\nPaid in " + CurrencyService.format(order.getTotalInCurrency(),
+                    order.getCurrency());
+        }
+        holder.totalText.setText(total);
+    }
+
+    // 4th: Returns total count of orders
+    @Override
+    public int getItemCount() {
+        return orders.size();
+    }
+
+    // ViewHolder class holding references to item_order.xml views
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        final TextView orderIdText, dateText, statusText, itemsText, totalText;
+
+        ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            orderIdText = itemView.findViewById(R.id.orderId);
+            dateText = itemView.findViewById(R.id.orderDate);
+            statusText = itemView.findViewById(R.id.orderStatus);
+            itemsText = itemView.findViewById(R.id.orderItems);
+            totalText = itemView.findViewById(R.id.orderTotal);
+        }
+    }
 }
