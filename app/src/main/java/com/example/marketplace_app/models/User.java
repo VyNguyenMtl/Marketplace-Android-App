@@ -1,5 +1,7 @@
 package com.example.marketplace_app.models;
 
+import com.google.firebase.database.Exclude;
+
 /**
  * User Data Model Class:
  * Represents a registered user (Buyer or Seller) in the Marketplace app.
@@ -66,5 +68,11 @@ public class User {
     // 10th: Setter for User Role
     public void setRole(String role) {
         this.role = role;
+    }
+
+    // 11th: Every account can shop; the SELLER role only adds the right to list products (not stored in Firebase)
+    @Exclude
+    public boolean canSell() {
+        return ROLE_SELLER.equals(role);
     }
 }

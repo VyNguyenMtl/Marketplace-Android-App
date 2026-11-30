@@ -84,6 +84,11 @@ public class CurrencyService {
         });
     }
 
+    /** Stripe wants the smallest currency unit: cents for most currencies, whole yen for JPY (zero-decimal). */
+    public static long toMinorUnits(double amount, String currency) {
+        return "JPY".equals(currency) ? Math.round(amount) : Math.round(amount * 100);
+    }
+
     /** 12.5, "USD" -> "12.50 USD" */
     public static String format(double amount, String currency) {
         return String.format(Locale.US, "%.2f %s", amount, currency);

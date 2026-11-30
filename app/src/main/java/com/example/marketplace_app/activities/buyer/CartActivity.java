@@ -128,6 +128,12 @@ public class CartActivity extends AppCompatActivity {
                 Toast.makeText(CartActivity.this, "Loading currency exchange rate...", Toast.LENGTH_SHORT).show();
                 return;
             }
+            String ownItem = findOwnItemName();
+            if (ownItem != null) {
+                Toast.makeText(CartActivity.this, "You cannot buy your own product. Remove \"" + ownItem
+                        + "\" to check out.", Toast.LENGTH_LONG).show();
+                return;
+            }
             prepareStripeAndPay();
         });
 
@@ -229,6 +235,16 @@ public class CartActivity extends AppCompatActivity {
         placeOrderButton.setEnabled(hasItems && rateReady && !placingOrder);
     }
 
+    // Returns the name of a cart item listed by the signed-in user, or null when there is none
+    private String findOwnItemName() {
+        for (CartItem item : cartItems) {
+            if (uid.equals(item.getSellerId())) {
+                return item.getProductName();
+            }
+        }
+        return null;
+    }
+
     // 6th: Calculates order amount and triggers Stripe checkout via Volley
     private void prepareStripeAndPay() {
         double subtotal = 0;
@@ -236,7 +252,8 @@ public class CartActivity extends AppCompatActivity {
             subtotal += item.getSubtotal();
         }
         double totalInSelectedCurrency = subtotal * currentRate;
-        long amountInCents = Math.max(100, Math.round(totalInSelectedCurrency * 100)); // Min 100 cents ($1.00)
+        // Smallest currency unit (JPY has no cents); minimum 100 units, i.e. 1.00 or 100 yen
+        long amountInCents = Math.max(100, CurrencyService.toMinorUnits(totalInSelectedCurrency, selectedCurrency));
 
         String amountStr = String.valueOf(amountInCents);
         String currencyStr = selectedCurrency.toLowerCase(Locale.ROOT);

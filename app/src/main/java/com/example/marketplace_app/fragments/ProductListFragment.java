@@ -21,6 +21,7 @@ import com.example.marketplace_app.R;
 import com.example.marketplace_app.activities.buyer.ProductDetailActivity;
 import com.example.marketplace_app.adapters.ProductAdapter;
 import com.example.marketplace_app.firebase.DataCallback;
+import com.example.marketplace_app.firebase.FirebaseManager;
 import com.example.marketplace_app.firebase.ProductRepository;
 import com.example.marketplace_app.models.Product;
 import com.google.android.material.textfield.TextInputEditText;
@@ -67,7 +68,7 @@ public class ProductListFragment extends Fragment {
         RecyclerView recycler = view.findViewById(R.id.productsRecycler);
 
         // Setup RecyclerView Adapter with a click listener to open ProductDetailActivity
-        adapter = new ProductAdapter(this::openProductDetail);
+        adapter = new ProductAdapter(this::openProductDetail, FirebaseManager.getInstance().getCurrentUid());
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         recycler.setAdapter(adapter);
 

@@ -15,6 +15,20 @@ public class Order {
     public static final String STATUS_SHIPPED = "SHIPPED";
     public static final String STATUS_CANCELLED = "CANCELLED";
 
+    /**
+     * Statuses a seller may move an order to from the given status.
+     * PENDING -> CONFIRMED / CANCELLED, CONFIRMED -> SHIPPED / CANCELLED; SHIPPED and CANCELLED are final.
+     */
+    public static String[] nextStatuses(String status) {
+        if (STATUS_PENDING.equals(status)) {
+            return new String[]{STATUS_CONFIRMED, STATUS_CANCELLED};
+        }
+        if (STATUS_CONFIRMED.equals(status)) {
+            return new String[]{STATUS_SHIPPED, STATUS_CANCELLED};
+        }
+        return new String[0];
+    }
+
     private String orderId;
     private String buyerId;
     private String buyerName;

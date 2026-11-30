@@ -9,11 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.marketplace_app.R;
+import com.example.marketplace_app.api.CurrencyService;
 import com.example.marketplace_app.models.Product;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * An adapter connects a list of data to a RecyclerView:
@@ -31,9 +31,15 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
 
     private final List<Product> products = new ArrayList<>();
     private final OnProductClickListener listener;
+    private final String currentUid; // rows owned by this user get a "Your listing" badge; null = no badges
 
     public ProductAdapter(OnProductClickListener listener) {
+        this(listener, null);
+    }
+
+    public ProductAdapter(OnProductClickListener listener, String currentUid) {
         this.listener = listener;
+        this.currentUid = currentUid;
     }
 
     // Updates the adapter's product list and refreshes the RecyclerView UI
@@ -58,7 +64,9 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         Product product = products.get(position);
         holder.nameText.setText(product.getProductName());
         holder.descriptionText.setText(product.getDescription());
-        holder.priceText.setText(String.format(Locale.US, "$%.2f", product.getPrice()));
+        holder.priceText.setText(CurrencyService.format(product.getPrice(), CurrencyService.BASE_CURRENCY));
+        holder.ownBadge.setVisibility(currentUid != null && currentUid.equals(product.getSellerId())
+                ? View.VISIBLE : View.GONE);
 
         // When a user taps this product row, trigger onProductClick
         holder.itemView.setOnClickListener(v -> listener.onProductClick(product));
@@ -75,12 +83,14 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         final TextView nameText;
         final TextView descriptionText;
         final TextView priceText;
+        final TextView ownBadge;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             nameText = itemView.findViewById(R.id.productName);
             descriptionText = itemView.findViewById(R.id.productDescription);
             priceText = itemView.findViewById(R.id.productPrice);
+            ownBadge = itemView.findViewById(R.id.productOwnBadge);
         }
     }
 }

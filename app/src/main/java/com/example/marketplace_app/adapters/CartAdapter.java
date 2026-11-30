@@ -9,11 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.marketplace_app.R;
+import com.example.marketplace_app.api.CurrencyService;
 import com.example.marketplace_app.models.CartItem;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * CartAdapter:
@@ -56,13 +56,16 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.ViewHolder> {
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         CartItem item = items.get(position);
         holder.nameText.setText(item.getProductName());
-        holder.unitPriceText.setText(String.format(Locale.US, "$%.2f each", item.getPrice()));
+        holder.unitPriceText.setText(CurrencyService.format(item.getPrice(), CurrencyService.BASE_CURRENCY) + " each");
         holder.quantityText.setText(String.valueOf(item.getQuantity()));
-        holder.subtotalText.setText(String.format(Locale.US, "$%.2f", item.getSubtotal()));
+        holder.subtotalText.setText(CurrencyService.format(item.getSubtotal(), CurrencyService.BASE_CURRENCY));
 
         // Wire click listeners for + / - / remove buttons
-        holder.plusButton.setOnClickListener(v ->
-                listener.onQuantityChanged(item, item.getQuantity() + 1));
+        holder.plusButton.setOnClickListener(v -> {
+            if (item.getQuantity() < CartItem.MAX_QUANTITY) {
+                listener.onQuantityChanged(item, item.getQuantity() + 1);
+            }
+        });
         holder.minusButton.setOnClickListener(v -> {
             if (item.getQuantity() > 1) {
                 listener.onQuantityChanged(item, item.getQuantity() - 1);
